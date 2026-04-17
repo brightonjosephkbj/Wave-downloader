@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wave – Download Any Video, Instantly</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050a10;
+    --surface: #0d1520;
+    --surface2: #111c2d;
+    --cyan: #00e5ff;
+    --blue: #0066ff;
+    --accent: #00c8e8;
+    --text: #e8f4f8;
+    --muted: #6b8fa8;
+    --wave1: #00e5ff22;
+    --wave2: #0066ff18;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.2rem 5vw;
+    background: rgba(5,10,16,0.7);
+    backdrop-filter: blur(18px);
+    border-bottom: 1px solid rgba(0,229,255,0.08);
+  }
+  .nav-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.8rem;
+    letter-spacing: 4px;
+    color: var(--cyan);
+    text-shadow: 0 0 20px rgba(0,229,255,0.5);
+  }
+  .nav-links { display: flex; gap: 2rem; }
+  .nav-links a {
+    color: var(--muted); text-decoration: none;
+    font-size: 0.85rem; letter-spacing: 1px; text-transform: uppercase;
+    transition: color 0.3s;
+  }
+  .nav-links a:hover { color: var(--cyan); }
+  .nav-cta {
+    background: var(--cyan); color: #000;
+    padding: 0.55rem 1.4rem; border-radius: 2px;
+    font-weight: 700; font-size: 0.8rem; letter-spacing: 2px;
+    text-transform: uppercase; text-decoration: none;
+    transition: box-shadow 0.3s, transform 0.2s;
+  }
+  .nav-cta:hover {
+    box-shadow: 0 0 24px rgba(0,229,255,0.5);
+    transform: translateY(-1px);
+  }
+
+  /* ── HERO ── */
+  .hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center;
+    padding: 8rem 5vw 4rem;
+    position: relative; overflow: hidden;
+  }
+
+  .hero-bg {
+    position: absolute; inset: 0; z-index: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% 40%, rgba(0,102,255,0.15) 0%, transparent 70%),
+                radial-gradient(ellipse 60% 40% at 70% 70%, rgba(0,229,255,0.08) 0%, transparent 60%);
+  }
+
+  canvas#waves {
+    position: absolute; bottom: 0; left: 0; width: 100%; z-index: 0;
+    opacity: 0.6;
+  }
+
+  .hero-tag {
+    position: relative; z-index: 1;
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    background: rgba(0,229,255,0.08);
+    border: 1px solid rgba(0,229,255,0.2);
+    padding: 0.35rem 1rem; border-radius: 100px;
+    font-size: 0.75rem; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--cyan); margin-bottom: 1.5rem;
+    animation: fadeUp 0.8s ease both;
+  }
+  .hero-tag span { width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); animation: pulse 1.5s infinite; }
+
+  h1 {
+    position: relative; z-index: 1;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(5rem, 15vw, 11rem);
+    line-height: 0.9;
+    letter-spacing: 6px;
+    background: linear-gradient(135deg, #fff 0%, var(--cyan) 50%, var(--blue) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 40px rgba(0,229,255,0.3));
+    animation: fadeUp 0.8s 0.1s ease both;
+  }
+
+  .hero-sub {
+    position: relative; z-index: 1;
+    font-size: clamp(1rem, 2.5vw, 1.3rem);
+    color: var(--muted); max-width: 520px;
+    line-height: 1.7; margin: 1.5rem auto 0;
+    animation: fadeUp 0.8s 0.2s ease both;
+  }
+  .hero-sub strong { color: var(--text); }
+
+  .hero-actions {
+    position: relative; z-index: 1;
+    display: flex; gap: 1rem; flex-wrap: wrap;
+    justify-content: center; margin-top: 2.5rem;
+    animation: fadeUp 0.8s 0.3s ease both;
+  }
+
+  .btn-primary {
+    display: inline-flex; align-items: center; gap: 0.6rem;
+    background: var(--cyan); color: #000;
+    padding: 0.9rem 2rem; border-radius: 2px;
+    font-weight: 700; font-size: 0.9rem; letter-spacing: 2px;
+    text-transform: uppercase; text-decoration: none;
+    transition: box-shadow 0.3s, transform 0.2s;
+  }
+  .btn-primary:hover {
+    box-shadow: 0 0 40px rgba(0,229,255,0.55);
+    transform: translateY(-2px);
+  }
+  .btn-secondary {
+    display: inline-flex; align-items: center; gap: 0.6rem;
+    border: 1px solid rgba(0,229,255,0.3); color: var(--cyan);
+    padding: 0.9rem 2rem; border-radius: 2px;
+    font-size: 0.9rem; letter-spacing: 2px;
+    text-transform: uppercase; text-decoration: none;
+    transition: background 0.3s, border-color 0.3s;
+  }
+  .btn-secondary:hover {
+    background: rgba(0,229,255,0.08);
+    border-color: var(--cyan);
+  }
+
+  .hero-stats {
+    position: relative; z-index: 1;
+    display: flex; gap: 3rem; margin-top: 4rem; flex-wrap: wrap; justify-content: center;
+    animation: fadeUp 0.8s 0.4s ease both;
+  }
+  .stat { text-align: center; }
+  .stat-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.4rem; letter-spacing: 3px; color: var(--cyan);
+    text-shadow: 0 0 20px rgba(0,229,255,0.4);
+  }
+  .stat-label { font-size: 0.75rem; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; margin-top: 0.2rem; }
+
+  /* ── FEATURES ── */
+  .section { padding: 6rem 5vw; }
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem; letter-spacing: 3px; color: var(--cyan);
+    text-transform: uppercase; margin-bottom: 0.8rem;
+  }
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.5rem, 6vw, 4.5rem);
+    letter-spacing: 3px; line-height: 1;
+    color: var(--text);
+  }
+
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.5px;
+    margin-top: 3rem;
+    background: rgba(0,229,255,0.08);
+    border: 1px solid rgba(0,229,255,0.1);
+  }
+  .feature-card {
+    background: var(--surface);
+    padding: 2.5rem;
+    transition: background 0.3s;
+    position: relative; overflow: hidden;
+  }
+  .feature-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .feature-card:hover { background: var(--surface2); }
+  .feature-card:hover::before { opacity: 1; }
+
+  .feature-icon {
+    font-size: 2rem; margin-bottom: 1.2rem;
+    display: block;
+  }
+  .feature-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem; letter-spacing: 2px; color: var(--text);
+    margin-bottom: 0.7rem;
+  }
+  .feature-desc { color: var(--muted); line-height: 1.7; font-size: 0.9rem; }
+
+  /* ── DOWNLOAD BETA ── */
+  .download-section {
+    padding: 6rem 5vw;
+    background: var(--surface);
+    border-top: 1px solid rgba(0,229,255,0.08);
+    border-bottom: 1px solid rgba(0,229,255,0.08);
+    position: relative; overflow: hidden;
+  }
+  .download-section::before {
+    content: '';
+    position: absolute; top: -50%; left: -10%; width: 50%; height: 200%;
+    background: radial-gradient(ellipse, rgba(0,102,255,0.1) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .download-inner {
+    max-width: 700px;
+    display: flex; flex-direction: column;
+    gap: 2rem; position: relative; z-index: 1;
+  }
+  .beta-badge {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    background: rgba(255,165,0,0.1);
+    border: 1px solid rgba(255,165,0,0.3);
+    padding: 0.3rem 0.9rem; border-radius: 100px;
+    color: #ffaa00; font-size: 0.7rem; letter-spacing: 2px; text-transform: uppercase;
+    font-family: 'Space Mono', monospace;
+  }
+  .apk-card {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    gap: 1.5rem;
+    background: var(--bg);
+    border: 1px solid rgba(0,229,255,0.15);
+    padding: 2rem 2.5rem; border-radius: 4px;
+  }
+  .apk-info { display: flex; align-items: center; gap: 1.2rem; }
+  .apk-icon {
+    width: 56px; height: 56px; border-radius: 12px;
+    background: linear-gradient(135deg, #0066ff, #00e5ff);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.6rem; flex-shrink: 0;
+  }
+  .apk-name { font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; letter-spacing: 2px; }
+  .apk-meta { color: var(--muted); font-size: 0.8rem; margin-top: 0.2rem; }
+  .apk-meta span { margin-right: 1rem; }
+
+  .download-note {
+    font-size: 0.8rem; color: var(--muted); line-height: 1.6;
+    border-left: 2px solid rgba(0,229,255,0.2);
+    padding-left: 1rem;
+  }
+
+  /* ── FEEDBACK ── */
+  .feedback-section { padding: 6rem 5vw; }
+  .feedback-form {
+    max-width: 600px;
+    margin-top: 2.5rem;
+    display: flex; flex-direction: column; gap: 1.2rem;
+  }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+  .form-group { display: flex; flex-direction: column; gap: 0.4rem; }
+  .form-group label {
+    font-size: 0.75rem; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--muted); font-family: 'Space Mono', monospace;
+  }
+  .form-group input,
+  .form-group textarea,
+  .form-group select {
+    background: var(--surface);
+    border: 1px solid rgba(0,229,255,0.12);
+    color: var(--text);
+    padding: 0.8rem 1rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    border-radius: 2px;
+    outline: none;
+    transition: border-color 0.3s, box-shadow 0.3s;
+    appearance: none;
+  }
+  .form-group input:focus,
+  .form-group textarea:focus,
+  .form-group select:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 3px rgba(0,229,255,0.08);
+  }
+  .form-group textarea { resize: vertical; min-height: 120px; }
+
+  .rating-group { display: flex; gap: 0.5rem; }
+  .rating-btn {
+    flex: 1; background: var(--surface);
+    border: 1px solid rgba(0,229,255,0.12);
+    color: var(--muted);
+    padding: 0.6rem;
+    font-size: 0.85rem; cursor: pointer;
+    transition: all 0.2s; border-radius: 2px;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .rating-btn.active,
+  .rating-btn:hover { background: rgba(0,229,255,0.12); border-color: var(--cyan); color: var(--cyan); }
+
+  #submitBtn {
+    align-self: flex-start;
+    background: var(--cyan); color: #000;
+    border: none; cursor: pointer;
+    padding: 0.9rem 2rem;
+    font-weight: 700; font-size: 0.85rem; letter-spacing: 2px;
+    text-transform: uppercase; border-radius: 2px;
+    transition: box-shadow 0.3s, transform 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  #submitBtn:hover { box-shadow: 0 0 30px rgba(0,229,255,0.4); transform: translateY(-1px); }
+
+  .success-msg {
+    display: none;
+    background: rgba(0,229,255,0.08);
+    border: 1px solid rgba(0,229,255,0.25);
+    padding: 1.2rem 1.5rem; border-radius: 4px;
+    color: var(--cyan); font-size: 0.9rem;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    padding: 3rem 5vw;
+    border-top: 1px solid rgba(0,229,255,0.08);
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;
+  }
+  .footer-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem; letter-spacing: 4px; color: var(--muted);
+  }
+  .footer-note { color: var(--muted); font-size: 0.8rem; }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%       { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  .reveal {
+    opacity: 0; transform: translateY(30px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 600px) {
+    .form-row { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+    .apk-card { flex-direction: column; align-items: flex-start; }
+    .hero-stats { gap: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">Wave</div>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#download">Download</a>
+    <a href="#feedback">Feedback</a>
+  </div>
+  <a href="#download" class="nav-cta">Get Beta APK</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <canvas id="waves"></canvas>
+
+  <div class="hero-tag"><span></span>Beta Now Available</div>
+  <h1>WAVE</h1>
+  <p class="hero-sub">Download <strong>any video</strong> from any site — YouTube, TikTok, Instagram, Twitter, and hundreds more. Fast, clean, and free.</p>
+
+  <div class="hero-actions">
+    <a href="#download" class="btn-primary">
+      ↓ Download APK
+    </a>
+    <a href="#feedback" class="btn-secondary">
+      Leave Feedback
+    </a>
+  </div>
+
+  <div class="hero-stats">
+    <div class="stat">
+      <div class="stat-num">1000+</div>
+      <div class="stat-label">Supported Sites</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">4K</div>
+      <div class="stat-label">Max Quality</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">FREE</div>
+      <div class="stat-label">Always</div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="section" id="features">
+  <div class="reveal">
+    <div class="section-label">// What you get</div>
+    <div class="section-title">Built Different</div>
+  </div>
+
+  <div class="features-grid reveal">
+    <div class="feature-card">
+      <span class="feature-icon">🌐</span>
+      <div class="feature-title">Any Site, Any Video</div>
+      <p class="feature-desc">Powered by yt-dlp, Wave supports 1000+ sites — YouTube, TikTok, Twitter/X, Instagram, Vimeo, Facebook, and many more.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">⚡</span>
+      <div class="feature-title">Blazing Fast</div>
+      <p class="feature-desc">Multi-threaded downloads mean you get your video in seconds, not minutes. No throttling, no waiting.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">🎬</span>
+      <div class="feature-title">Any Format & Quality</div>
+      <p class="feature-desc">Choose from MP4, WebM, audio-only MP3, and more. Download in anything from 360p to 4K.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">🔒</span>
+      <div class="feature-title">No Account Needed</div>
+      <p class="feature-desc">Paste a link, hit download. No sign-ups, no trackers, no ads. Just the app doing its job.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">📁</span>
+      <div class="feature-title">Organized Library</div>
+      <p class="feature-desc">All downloads saved neatly on your device. Browse, play, share, or delete — all from inside the app.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">🎵</span>
+      <div class="feature-title">Audio Extraction</div>
+      <p class="feature-desc">Love a song? Rip the audio from any video and save it as a high-quality MP3 in one tap.</p>
+    </div>
+  </div>
+</section>
+
+<!-- DOWNLOAD BETA -->
+<section class="download-section" id="download">
+  <div class="download-inner">
+    <div class="reveal">
+      <div class="section-label">// Pre-release</div>
+      <div class="section-title">Try The Beta</div>
+    </div>
+
+    <p class="reveal" style="color:var(--muted); line-height:1.7; max-width:520px;">
+      We're not on the Play Store yet — but you can download and install the APK directly. Help us find bugs and shape the final release.
+    </p>
+
+    <div class="apk-card reveal">
+      <div class="apk-info">
+        <div class="apk-icon">🌊</div>
+        <div>
+          <div class="apk-name">Wave Beta</div>
+          <div class="apk-meta">
+            <span>v0.1.0-beta</span>
+            <span>Android 8.0+</span>
+            <span>~18 MB</span>
+          </div>
+        </div>
+      </div>
+      <a href="https://drive.google.com/uc?export=download&id=1IE6cJdHgZoOTw447R2xaCJoANCV1GZG2" class="btn-primary">↓ Download APK</a>
+    </div>
+
+    <div class="download-note reveal">
+      <strong style="color:var(--text);">How to install:</strong> Download the APK → Open the file → If prompted, allow "Install from unknown sources" in settings → Done! The app will install like any normal app.
+    </div>
+
+    <div class="beta-badge reveal">⚠ Beta — bugs expected. Your feedback helps!</div>
+  </div>
+</section>
+
+<!-- FEEDBACK -->
+<section class="feedback-section" id="feedback">
+  <div class="reveal">
+    <div class="section-label">// Shape the app</div>
+    <div class="section-title">Give Feedback</div>
+  </div>
+  <p class="reveal" style="color:var(--muted);margin-top:0.8rem;max-width:480px;line-height:1.7;">
+    Your feedback directly influences what gets fixed and built before the Play Store launch. Every response matters.
+  </p>
+
+  <form class="feedback-form reveal" id="feedbackForm">
+    <div class="form-row">
+      <div class="form-group">
+        <label>Name</label>
+        <input type="text" placeholder="Your name" id="nameInput">
+      </div>
+      <div class="form-group">
+        <label>Email (optional)</label>
+        <input type="email" placeholder="you@email.com" id="emailInput">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Overall Rating</label>
+      <div class="rating-group" id="ratingGroup">
+        <button type="button" class="rating-btn" data-val="1">😞 Bad</button>
+        <button type="button" class="rating-btn" data-val="2">😐 Okay</button>
+        <button type="button" class="rating-btn" data-val="3">🙂 Good</button>
+        <button type="button" class="rating-btn" data-val="4">🔥 Love it</button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>What did you try to download?</label>
+      <select id="siteInput">
+        <option value="">Select a site...</option>
+        <option>YouTube</option>
+        <option>TikTok</option>
+        <option>Instagram</option>
+        <option>Twitter / X</option>
+        <option>Facebook</option>
+        <option>Other</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Bugs or Issues</label>
+      <textarea placeholder="Describe anything that didn't work as expected..." id="bugsInput"></textarea>
+    </div>
+
+    <div class="form-group">
+      <label>Feature Requests</label>
+      <textarea placeholder="What would make Wave even better?" id="featInput"></textarea>
+    </div>
+
+    <button type="button" id="submitBtn">Submit Feedback →</button>
+    <div class="success-msg" id="successMsg">✓ Thanks for your feedback! This will help make Wave better before launch.</div>
+  </form>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">Wave</div>
+  <div class="footer-note">© 2025 Wave · Beta Release · Not yet on Play Store</div>
+</footer>
+
+<script>
+/* ── Wave Canvas Animation ── */
+const canvas = document.getElementById('waves');
+const ctx = canvas.getContext('2d');
+let W, H, t = 0;
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = 220;
+}
+resize();
+window.addEventListener('resize', resize);
+
+function drawWave(yBase, amp, speed, freq, color) {
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  for (let x = 0; x <= W; x++) {
+    const y = yBase + Math.sin(x * freq + t * speed) * amp + Math.sin(x * freq * 0.5 + t * speed * 1.3) * amp * 0.4;
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath();
+  ctx.fillStyle = color; ctx.fill();
+}
+
+function animate() {
+  ctx.clearRect(0, 0, W, H);
+  drawWave(160, 18, 0.4, 0.008, 'rgba(0,102,255,0.15)');
+  drawWave(175, 14, 0.6, 0.010, 'rgba(0,229,255,0.12)');
+  drawWave(190, 10, 0.8, 0.013, 'rgba(0,229,255,0.08)');
+  t += 0.025;
+  requestAnimationFrame(animate);
+}
+animate();
+
+/* ── Scroll Reveal ── */
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.12 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+/* ── Rating Buttons ── */
+let selectedRating = null;
+document.querySelectorAll('.rating-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.rating-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedRating = btn.dataset.val;
+  });
+});
+
+/* ── Feedback Form Submit ── */
+document.getElementById('submitBtn').addEventListener('click', () => {
+  const name = document.getElementById('nameInput').value.trim();
+  if (!name) { alert('Please enter your name.'); return; }
+
+  // Collect data (in production, send to your backend/form service)
+  const feedback = {
+    name,
+    email: document.getElementById('emailInput').value,
+    rating: selectedRating,
+    site: document.getElementById('siteInput').value,
+    bugs: document.getElementById('bugsInput').value,
+    features: document.getElementById('featInput').value,
+    timestamp: new Date().toISOString()
+  };
+  console.log('Feedback submitted:', feedback);
+
+  document.getElementById('feedbackForm').style.opacity = '0.4';
+  document.getElementById('feedbackForm').style.pointerEvents = 'none';
+  document.getElementById('successMsg').style.display = 'block';
+});
+
+
+</script>
+</body>
+</html>
